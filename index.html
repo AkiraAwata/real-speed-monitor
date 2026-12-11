@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>実測回線モニター</title>
+<meta name="description" content="移動中など通信が安定しないときの、実際の速度と途切れを測り続けるアプリ">
+<meta name="theme-color" content="#257de0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="回線モニター">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>実測回線モニター</h1>
+    <span id="state" class="pill idle" role="status" aria-live="polite"><span class="mark" aria-hidden="true">–</span><span id="stateText">待機中</span></span>
+  </header>
+
+  <section class="card hero" aria-label="いまの速度">
+    <div class="now">
+      <div class="label"><i class="sw dl"></i>下り（いま）</div>
+      <div class="big"><span id="dlNow">—</span><small>Mbps</small></div>
+    </div>
+    <dl class="side">
+      <div><dt><i class="sw ul"></i>上り</dt><dd><span id="ulNow">—</span><small>Mbps</small></dd></div>
+      <div><dt><i class="sw rtt"></i>応答時間</dt><dd><span id="rttNow">—</span><small>ms</small></dd></div>
+      <div><dt>直近1分の途切れ</dt><dd><span id="lossNow">—</span><small>%</small></dd></div>
+    </dl>
+    <p id="verdict" class="verdict"></p>
+    <p id="notice" class="notice" hidden></p>
+  </section>
+
+  <section class="card controls" aria-label="計測の操作">
+    <button id="toggle" class="primary" type="button">計測を始める</button>
+    <fieldset>
+      <legend>測り方</legend>
+      <div class="seg" id="modes"></div>
+      <p id="modeNote" class="hint"></p>
+    </fieldset>
+    <p class="hint">この計測で使った通信量: <strong id="used">0 KB</strong>　計測時間: <strong id="elapsed">0秒</strong></p>
+  </section>
+
+  <section class="card" aria-label="グラフ">
+    <div class="row">
+      <h2>速度の推移</h2>
+      <div class="seg small" id="ranges" role="group" aria-label="表示する範囲">
+        <button type="button" data-range="300000" aria-pressed="true">5分</button>
+        <button type="button" data-range="900000" aria-pressed="false">15分</button>
+        <button type="button" data-range="0" aria-pressed="false">全体</button>
+      </div>
+    </div>
+    <ul class="legend">
+      <li><i class="sw dl"></i>下り</li>
+      <li><i class="sw ul"></i>上り</li>
+      <li><i class="sw out"></i>切断</li>
+    </ul>
+    <div class="plot" id="plots">
+      <canvas id="speedChart" role="img" aria-label="下りと上りの速度の推移（Mbps）"></canvas>
+      <h3><i class="sw rtt"></i>応答時間（ms）</h3>
+      <canvas id="rttChart" class="short" role="img" aria-label="応答時間の推移（ミリ秒）"></canvas>
+      <div id="tip" class="tip" hidden></div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="この計測のまとめ">
+    <h2>この計測のまとめ</h2>
+    <dl class="tiles">
+      <div><dt>下りの中央値</dt><dd><span id="sDlMed">—</span><small>Mbps</small></dd></div>
+      <div><dt>下りの最低〜最高</dt><dd><span id="sDlRange">—</span><small>Mbps</small></dd></div>
+      <div><dt>上りの中央値</dt><dd><span id="sUlMed">—</span><small>Mbps</small></dd></div>
+      <div><dt>応答時間の中央値</dt><dd><span id="sRtt">—</span><small>ms</small></dd></div>
+      <div><dt>応答時間のゆらぎ</dt><dd><span id="sJit">—</span><small>ms</small></dd></div>
+      <div><dt>つながっていた割合</dt><dd><span id="sAvail">—</span><small>%</small></dd></div>
+      <div><dt>切断の回数と合計</dt><dd><span id="sOut">—</span></dd></div>
+      <div><dt>いちばん長い切断</dt><dd><span id="sLongest">—</span></dd></div>
+      <div class="wide"><dt>切断も含めた実質の下り速度</dt><dd><span id="sEff">—</span><small>Mbps</small></dd></div>
+    </dl>
+  </section>
+
+  <section class="card" aria-label="切断の記録">
+    <h2>切断の記録</h2>
+    <p id="outEmpty" class="hint">切断はまだありません。</p>
+    <table id="outTable" hidden>
+      <thead><tr><th>始まり</th><th>終わり</th><th class="num">長さ</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="card" aria-label="これまでの計測">
+    <h2>これまでの計測</h2>
+    <p id="histEmpty" class="hint">30秒以上の計測を止めると、ここに残ります。</p>
+    <div class="scroll"><table id="histTable" hidden>
+      <thead><tr><th>日時</th><th class="num">長さ</th><th class="num">下り中央値</th><th class="num">つながっていた割合</th><th class="num">通信量</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div class="actions">
+      <button id="csv" type="button">計測値を CSV で保存</button>
+      <button id="reset" type="button">いまの計測を消して新しく始める</button>
+    </div>
+  </section>
+
+  <details class="card">
+    <summary>測り方について</summary>
+    <ul class="notes">
+      <li>1回だけ測る速度テストとちがい、数秒おきに小さな通信をくり返して、速度の変化と途切れを記録します。</li>
+      <li>応答時間は、小さなリクエストを送ってから返事が届くまでの時間です。3秒以内に返事がなければ「途切れ」と数えます。</li>
+      <li>下りは、決まった量のデータを最長4秒かけて受け取り、届いた量から速度を出します。遅いときは届いた分だけで計算します。</li>
+      <li>1回に受け取る量を小さくしているので、速い回線では実際より低く出ます。上限をこえたときは「以上」と表示します。</li>
+      <li>計測の相手は Cloudflare の速度計測用サーバーです。計測値はこの端末の中だけに保存し、外へ送りません。</li>
+      <li>画面を消したり、ほかのアプリに切り替えたりすると計測が止まります。その時間は切断に数えません。</li>
+    </ul>
+  </details>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
