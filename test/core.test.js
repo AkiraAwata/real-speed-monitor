@@ -4,6 +4,7 @@ import {
   MODES,
   hourlyBytes,
   nextDlBytes,
+  bucketStats,
   rate,
   downloadRate,
   median,
@@ -129,4 +130,16 @@ test('受け取る量の調整: 上限に張り付いたら増やし、遅くな
   assert.equal(nextDlBytes(m, 500_000, { ok: true, mbps: 3 }), 500_000);
   assert.equal(nextDlBytes(m, 2_000_000, { ok: false, mbps: 0 }), 500_000);
   assert.equal(nextDlBytes(MODES.eco, 200_000, { ok: true, capped: true, mbps: 53 }), 200_000);
+});
+
+test('時間帯ごとのまとめ', () => {
+  const s = [ping(0), ping(1000, false), { t: 2000, type: 'dl', ok: true, mbps: 4 }, ping(600_000, true, 80)];
+  assert.deepEqual(bucketStats(s, 600_000), [
+    { t: 600_000, dlMedian: null, rttMedian: 80, lossPct: 0 },
+    { t: 0, dlMedian: 4, rttMedian: 50, lossPct: 50 },
+  ]);
+});
+
+test('通信量の見積もり: 定期は1時間 20MB 未満', () => {
+  assert.ok(hourlyBytes(MODES.watch) < 20e6);
 });

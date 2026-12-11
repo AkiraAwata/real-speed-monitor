@@ -1,7 +1,7 @@
 import {
   MODES, PING_COST, PING_TIMEOUT, MAX_GAP,
   hourlyBytes, ceilingMbps, nextDlBytes, rate, downloadRate, median,
-  computeStats, linkState, verdict,
+  computeStats, bucketStats, linkState, verdict,
   fmtMbps, fmtBytes, fmtDur, niceMax, timeStep, toCsv,
 } from './core.js';
 
@@ -186,6 +186,8 @@ async function keepAwake() {
 
 function start() {
   running = true;
+  session.running = true;
+  save(KEY, session);
   runToken++;
   serverTrouble = false;
   visibleSince = performance.now() - 3000;
@@ -199,6 +201,7 @@ function stop() {
   runToken++;
   wakeLock?.release().catch(() => {});
   wakeLock = null;
+  session.running = false;
   save(KEY, session);
   render();
 }
@@ -300,6 +303,26 @@ function render() {
       .slice(-50)
       .reverse()
       .map((o) => row([time(o.start), o.ongoing ? '続いています' : time(o.end), fmtDur(o.end - o.start)], [2])),
+  );
+
+  // 時間帯ごとのまとめ。2時間までは10分ごと、それより長ければ1時間ごと
+  const size = st.measuredMs > 7200000 ? 3600000 : 600000;
+  const buckets = bucketStats(all, size).slice(0, 24);
+  $('bucketTitle').textContent = size === 3600000 ? '1時間ごとの記録' : '10分ごとの記録';
+  $('bucketEmpty').hidden = buckets.length > 0;
+  $('bucketTable').hidden = buckets.length === 0;
+  $('bucketTable').tBodies[0].replaceChildren(
+    ...buckets.map((b) =>
+      row(
+        [
+          `${time(b.t, false)}〜`,
+          b.dlMedian == null ? '—' : `${fmtMbps(b.dlMedian)} Mbps`,
+          b.rttMedian == null ? '—' : `${Math.round(b.rttMedian)} ms`,
+          b.lossPct == null ? '—' : `${b.lossPct.toFixed(b.lossPct < 10 && b.lossPct > 0 ? 1 : 0)}%`,
+        ],
+        [1, 2, 3],
+      ),
+    ),
   );
 
   $('histEmpty').hidden = history.length > 0;
@@ -604,4 +627,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
-render();
+// 計測中に閉じた・画面を消したときは、開き直すと自動で続きから測る
+if (session.running) start();
+else render();

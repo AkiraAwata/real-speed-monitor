@@ -51,6 +51,7 @@
       <div class="seg small" id="ranges" role="group" aria-label="表示する範囲">
         <button type="button" data-range="300000" aria-pressed="true">5分</button>
         <button type="button" data-range="900000" aria-pressed="false">15分</button>
+        <button type="button" data-range="3600000" aria-pressed="false">1時間</button>
         <button type="button" data-range="0" aria-pressed="false">全体</button>
       </div>
     </div>
@@ -80,6 +81,15 @@
       <div><dt>いちばん長い切断</dt><dd><span id="sLongest">—</span></dd></div>
       <div class="wide"><dt>切断も含めた実質の下り速度</dt><dd><span id="sEff">—</span><small>Mbps</small></dd></div>
     </dl>
+  </section>
+
+  <section class="card" aria-label="時間帯ごとの記録">
+    <h2 id="bucketTitle">10分ごとの記録</h2>
+    <p id="bucketEmpty" class="hint">計測を始めると、時間帯ごとの速度と品質がここに並びます。</p>
+    <div class="scroll"><table id="bucketTable" hidden>
+      <thead><tr><th>時間帯</th><th class="num">下り中央値</th><th class="num">応答時間</th><th class="num">途切れ</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
   </section>
 
   <section class="card" aria-label="切断の記録">
@@ -112,7 +122,8 @@
       <li>下りは、決まった量のデータを最長4秒かけて受け取り、届いた量から速度を出します。遅いときは届いた分だけで計算します。</li>
       <li>1回に受け取る量を小さくしているので、速い回線では実際より低く出ます。上限をこえたときは「以上」と表示します。</li>
       <li>計測の相手は Cloudflare の速度計測用サーバーです。計測値はこの端末の中だけに保存し、外へ送りません。</li>
-      <li>画面を消したり、ほかのアプリに切り替えたりすると計測が止まります。その時間は切断に数えません。</li>
+      <li>「定期」は、通信量をおさえて長い時間測り続けるための測り方です。応答を5秒ごと、下りを1分ごとに調べます。</li>
+      <li>画面を消したり、ほかのアプリに切り替えたりしている間は計測できません。開き直すと自動で続きから測ります。その間は切断に数えません。</li>
     </ul>
   </details>
 </main>

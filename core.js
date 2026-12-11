@@ -6,6 +6,7 @@ export const MAX_GAP = 15000; // これ以上あいた区間は「計測して�
 export const MIN_DURATION = 30; // これより短い転送時間は測れない（ミリ秒）
 
 export const MODES = {
+  watch: { label: '定期', pingEvery: 5000, dlEvery: 60000, dlBytes: 200_000, dlMax: 200_000, ulEvery: 300000, ulBytes: 100_000 },
   eco: { label: '節約', pingEvery: 2000, dlEvery: 20000, dlBytes: 200_000, dlMax: 200_000, ulEvery: 60000, ulBytes: 100_000 },
   std: { label: '標準', pingEvery: 1000, dlEvery: 10000, dlBytes: 500_000, dlMax: 2_000_000, ulEvery: 30000, ulBytes: 200_000 },
   hi: { label: '高精度', pingEvery: 1000, dlEvery: 5000, dlBytes: 2_000_000, dlMax: 8_000_000, ulEvery: 20000, ulBytes: 500_000 },
@@ -146,6 +147,33 @@ export function computeStats(samples, now = Date.now(), running = false) {
     availability,
     effective: dlMean != null && availability != null ? dlMean * availability : null,
   };
+}
+
+/**
+ * 時間帯ごとのまとめ。size（ミリ秒）で区切り、新しい順に返す。
+ * 計測が無かった時間帯は含めない。
+ */
+export function bucketStats(samples, size) {
+  const map = new Map();
+  for (const s of samples) {
+    const k = Math.floor(s.t / size) * size;
+    let b = map.get(k);
+    if (!b) map.set(k, (b = { t: k, dl: [], rtt: [], pings: 0, lost: 0 }));
+    if (s.type === 'dl') b.dl.push(s.mbps);
+    else if (s.type === 'ping') {
+      b.pings++;
+      if (s.ok) b.rtt.push(s.ms);
+      else b.lost++;
+    }
+  }
+  return [...map.values()]
+    .sort((a, b) => b.t - a.t)
+    .map((b) => ({
+      t: b.t,
+      dlMedian: median(b.dl),
+      rttMedian: median(b.rtt),
+      lossPct: b.pings ? (b.lost / b.pings) * 100 : null,
+    }));
 }
 
 /** いまの回線の状態: idle / down / unstable / good */
