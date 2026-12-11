@@ -1,5 +1,5 @@
 // 通信が切れていてもアプリを開けるように、画面のファイルを端末に置いておく。
-const CACHE = 'rsm-v2';
+const CACHE = 'rsm-v3';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'core.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {

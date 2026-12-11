@@ -32,7 +32,7 @@ function save(key, value) {
     /* 保存できなくても計測は続ける */
   }
 }
-const newSession = (mode = 'std') => ({ startedAt: Date.now(), mode, bytes: 0, samples: [] });
+const newSession = (mode = 'watch') => ({ startedAt: Date.now(), mode, bytes: 0, samples: [] });
 
 let session = load(KEY, null);
 if (!session || !Array.isArray(session.samples) || !MODES[session.mode]) session = newSession();
@@ -148,9 +148,14 @@ function record(s) {
 
 async function loop(token) {
   const alive = () => running && token === runToken;
-  let lastDl = -Infinity;
+  // 開き直したときに測り直して通信量を増やさないよう、前回の計測時刻から数える
+  const since = (type) => {
+    const s = session.samples.findLast((x) => x.type === type);
+    return s ? performance.now() - (Date.now() - s.t) : null;
+  };
+  let lastDl = since('dl') ?? -Infinity;
   let dlBytes = MODES[session.mode].dlBytes;
-  let lastUl = performance.now() - MODES[session.mode].ulEvery + 4000;
+  let lastUl = since('ul') ?? performance.now() - MODES[session.mode].ulEvery + 4000;
   while (alive()) {
     const m = MODES[session.mode];
     const c0 = performance.now();
@@ -277,7 +282,7 @@ function render() {
   btn.classList.toggle('running', running);
   for (const b of $('modes').children) b.setAttribute('aria-pressed', String(b.dataset.mode === session.mode));
   $('modeNote').textContent =
-    `下りを${m.dlEvery / 1000}秒ごとに測ります。通信量は1時間で約${fmtBytes(hourlyBytes(m))}まで` +
+    `下りを${fmtDur(m.dlEvery)}ごとに測ります。通信量は1時間で約${fmtBytes(hourlyBytes(m))}まで` +
     (m.dlMax > m.dlBytes ? `（速い回線では受け取る量を増やすので、最大 約${fmtBytes(hourlyBytes(m, m.dlMax))}）。` : '。') +
     `測れる下りの上限は 約${Math.round(ceilingMbps(m.dlMax))} Mbps。`;
 

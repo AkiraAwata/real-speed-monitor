@@ -2,11 +2,11 @@
 
 export const PING_COST = 1500; // 応答確認1回あたりの通信量の見積もり（バイト）
 export const PING_TIMEOUT = 3000;
-export const MAX_GAP = 15000; // これ以上あいた区間は「計測していなかった」とみなす
+export const MAX_GAP = 30000; // これ以上あいた区間は「計測していなかった」とみなす
 export const MIN_DURATION = 30; // これより短い転送時間は測れない（ミリ秒）
 
 export const MODES = {
-  watch: { label: '定期', pingEvery: 5000, dlEvery: 60000, dlBytes: 200_000, dlMax: 200_000, ulEvery: 300000, ulBytes: 100_000 },
+  watch: { label: '定期', pingEvery: 10000, dlEvery: 300000, dlBytes: 100_000, dlMax: 100_000, ulEvery: 900000, ulBytes: 50_000 },
   eco: { label: '節約', pingEvery: 2000, dlEvery: 20000, dlBytes: 200_000, dlMax: 200_000, ulEvery: 60000, ulBytes: 100_000 },
   std: { label: '標準', pingEvery: 1000, dlEvery: 10000, dlBytes: 500_000, dlMax: 2_000_000, ulEvery: 30000, ulBytes: 200_000 },
   hi: { label: '高精度', pingEvery: 1000, dlEvery: 5000, dlBytes: 2_000_000, dlMax: 8_000_000, ulEvery: 20000, ulBytes: 500_000 },

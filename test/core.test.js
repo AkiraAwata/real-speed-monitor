@@ -140,6 +140,6 @@ test('時間帯ごとのまとめ', () => {
   ]);
 });
 
-test('通信量の見積もり: 定期は1時間 20MB 未満', () => {
-  assert.ok(hourlyBytes(MODES.watch) < 20e6);
+test('通信量の見積もり: 定期は1時間 2MB 未満', () => {
+  assert.ok(hourlyBytes(MODES.watch) < 2e6);
 });
