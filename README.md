@@ -42,3 +42,19 @@ node --test test/             # 集計のテスト
 - `app.js` — 計測、画面の更新、グラフ
 - `core.js` — 集計（切断の判定、統計、表示の整形）。`test/core.test.js` でテストする
 - `sw.js` / `manifest.webmanifest` / `icons/` — オフラインで開くための設定とアイコン
+
+## iPhone アプリ（`ios/`）
+
+画面を消している間も測り続けるための iPhone アプリ。Web 版と同じ測り方・集計を Swift で書いている。
+
+- 画面を消しても動き続けるように、位置情報のバックグラウンド動作を使う（許可は「使用中のみ」でよい）
+- 計測した場所と移動の速さを計測値に付け、CSV に出す。位置は端末の外へ送らない
+- 測り方は「定期（1時間 約2MB）・節約・標準」
+
+### iPhone に入れる
+
+1. Xcode の Settings > Accounts で Apple ID を追加する
+2. `ios/Local.xcconfig` を作り、`DEVELOPMENT_TEAM = （チームID）` と書く（Git には入れない）
+3. iPhone を Mac につなぎ、`ios/KaisenMonitor.xcodeproj` を開いて、実行先に iPhone を選んで実行する
+
+無料の Apple ID で入れたアプリは7日で期限が切れる。切れたら同じ手順で入れ直す（計測の記録は残る）。

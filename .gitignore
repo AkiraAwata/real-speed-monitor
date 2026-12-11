@@ -2,3 +2,7 @@
 node_modules/
 .env
 .env.*
+ios/Local.xcconfig
+ios/build/
+xcuserdata/
+*.xcuserstate

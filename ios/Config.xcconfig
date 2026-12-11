@@ -1,0 +1,3 @@
+// 署名に使うチームは Local.xcconfig（Git に入れない）に書く:
+//   DEVELOPMENT_TEAM = XXXXXXXXXX
+#include? "Local.xcconfig"
